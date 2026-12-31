@@ -1,5 +1,6 @@
 package com.ssdeveloper.smartprint;
 
+import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -7,8 +8,10 @@ import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,6 +33,7 @@ public class PrintPreviewActivity extends AppCompatActivity {
 
     private ImageView ivPreview;
     private TextView tvPageInfo;
+    private TextView tvSummaryLine1, tvSummaryLine2, tvSummaryLine3;
     private LinearLayout layoutPageControls;
     private Button btnPrevPage, btnNextPage, btnPrintNow;
 
@@ -43,6 +47,19 @@ public class PrintPreviewActivity extends AppCompatActivity {
     private PdfRenderer pdfRenderer;
     private int currentPageIndex = 0;
 
+    // Print Settings state (mirrors NokoPrint Print Settings)
+    private int copies = 1;
+    private String pagesSelection = "All";
+    private String multiPage = "Singly";
+    private String doubleSided = "One side only";
+    private String layoutMode = "Single";
+    private String pageFill = "Full page";
+    private String scaleMode = "Scale to fit";
+    private String alignment = "Top middle";
+    private String paperSize = "A4 210x297mm";
+    private String printQuality = "Normal";
+    private String colorMode = "Color";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -50,6 +67,9 @@ public class PrintPreviewActivity extends AppCompatActivity {
 
         ivPreview = findViewById(R.id.ivPreview);
         tvPageInfo = findViewById(R.id.tvPageInfo);
+        tvSummaryLine1 = findViewById(R.id.tvSummaryLine1);
+        tvSummaryLine2 = findViewById(R.id.tvSummaryLine2);
+        tvSummaryLine3 = findViewById(R.id.tvSummaryLine3);
         layoutPageControls = findViewById(R.id.layoutPageControls);
         btnPrevPage = findViewById(R.id.btnPrevPage);
         btnNextPage = findViewById(R.id.btnNextPage);
@@ -82,9 +102,204 @@ public class PrintPreviewActivity extends AppCompatActivity {
             }
         }
 
+        updateSettingsSummary();
+
+        findViewById(R.id.btnPrintSettings).setOnClickListener(v -> showPrintSettingsDialog());
+        findViewById(R.id.layoutSettingsSummary).setOnClickListener(v -> showPrintSettingsDialog());
+
         btnPrevPage.setOnClickListener(v -> showPdfPage(currentPageIndex - 1));
         btnNextPage.setOnClickListener(v -> showPdfPage(currentPageIndex + 1));
         btnPrintNow.setOnClickListener(v -> startPrintJob());
+    }
+
+    private void updateSettingsSummary() {
+        tvSummaryLine1.setText(paperSize + " | " + printQuality + " | " + colorMode);
+        tvSummaryLine2.setText(layoutMode + " | " + pageFill + " | " + scaleMode + " | " + alignment);
+        tvSummaryLine3.setText("Copies: " + copies + " | Pages: " + pagesSelection + " | " + multiPage + " | " + doubleSided);
+    }
+
+    private void showPrintSettingsDialog() {
+        String[] items = new String[]{
+                "Copies\n" + copies,
+                "Pages\n" + pagesSelection,
+                "Multi-Page Printing\n" + multiPage,
+                "Double-Sided Printing\n" + doubleSided,
+                "Size and Layout Options\n" + layoutMode + " | " + pageFill + " | " + scaleMode + " | " + alignment,
+                "Paper and Printing Options\n" + paperSize + " | " + printQuality + " | " + colorMode
+        };
+
+        new AlertDialog.Builder(this)
+                .setTitle("Print Settings")
+                .setItems(items, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            showCopiesDialog();
+                            break;
+                        case 1:
+                            showPagesDialog();
+                            break;
+                        case 2:
+                            showMultiPageDialog();
+                            break;
+                        case 3:
+                            showDoubleSidedDialog();
+                            break;
+                        case 4:
+                            showSizeLayoutMenu();
+                            break;
+                        case 5:
+                            showPaperOptionsMenu();
+                            break;
+                    }
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showCopiesDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(copies));
+        input.setPadding(48, 32, 48, 16);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Copies (1 - 99)")
+                .setView(input)
+                .setPositiveButton("OK", (d, w) -> {
+                    try {
+                        int val = Integer.parseInt(input.getText().toString().trim());
+                        if (val >= 1 && val <= 99) {
+                            copies = val;
+                            updateSettingsSummary();
+                        } else {
+                            Toast.makeText(this, "Enter a number between 1 and 99", Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Invalid number", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showPagesDialog() {
+        String[] options = {"All", "Current page", "Custom range (e.g. 1-3, 5)"};
+        new AlertDialog.Builder(this)
+                .setTitle("Pages")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        pagesSelection = "All";
+                        updateSettingsSummary();
+                    } else if (which == 1) {
+                        pagesSelection = "Page " + (currentPageIndex + 1);
+                        updateSettingsSummary();
+                    } else {
+                        EditText input = new EditText(this);
+                        input.setHint("e.g. 1-2, 4");
+                        input.setPadding(48, 32, 48, 16);
+                        new AlertDialog.Builder(this)
+                                .setTitle("Custom Page Range")
+                                .setView(input)
+                                .setPositiveButton("OK", (d2, w2) -> {
+                                    String txt = input.getText().toString().trim();
+                                    if (!txt.isEmpty()) {
+                                        pagesSelection = txt;
+                                        updateSettingsSummary();
+                                    }
+                                })
+                                .setNegativeButton("Cancel", null)
+                                .show();
+                    }
+                })
+                .show();
+    }
+
+    private void showMultiPageDialog() {
+        String[] options = {"Singly", "2 pages per sheet", "4 pages per sheet", "6 pages per sheet", "9 pages per sheet"};
+        new AlertDialog.Builder(this)
+                .setTitle("Multi-Page Printing")
+                .setItems(options, (d, which) -> {
+                    multiPage = options[which];
+                    updateSettingsSummary();
+                })
+                .show();
+    }
+
+    private void showDoubleSidedDialog() {
+        String[] options = {"One side only", "Two-sided (Long edge)", "Two-sided (Short edge)"};
+        new AlertDialog.Builder(this)
+                .setTitle("Double-Sided Printing")
+                .setItems(options, (d, which) -> {
+                    doubleSided = options[which];
+                    updateSettingsSummary();
+                })
+                .show();
+    }
+
+    private void showSizeLayoutMenu() {
+        String[] options = {
+                "Page Mode: " + layoutMode,
+                "Fill Mode: " + pageFill,
+                "Scaling: " + scaleMode,
+                "Alignment: " + alignment
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Size and Layout Options")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        String[] vals = {"Single", "Fit", "Poster"};
+                        pickOption("Page Mode", vals, val -> layoutMode = val);
+                    } else if (which == 1) {
+                        String[] vals = {"Full page", "With margins", "Borderless"};
+                        pickOption("Fill Mode", vals, val -> pageFill = val);
+                    } else if (which == 2) {
+                        String[] vals = {"Scale to fit", "Actual size", "Fill page"};
+                        pickOption("Scaling", vals, val -> scaleMode = val);
+                    } else {
+                        String[] vals = {"Top middle", "Center", "Top left", "Bottom middle"};
+                        pickOption("Alignment", vals, val -> alignment = val);
+                    }
+                })
+                .setNegativeButton("Back", (d, w) -> showPrintSettingsDialog())
+                .show();
+    }
+
+    private void showPaperOptionsMenu() {
+        String[] options = {
+                "Paper Size: " + paperSize,
+                "Print Quality: " + printQuality,
+                "Color Mode: " + colorMode
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Paper and Printing Options")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        String[] vals = {"A4 210x297mm", "Letter 8.5x11in", "Legal 8.5x14in", "A5 148x210mm", "4x6 Photo"};
+                        pickOption("Paper Size", vals, val -> paperSize = val);
+                    } else if (which == 1) {
+                        String[] vals = {"Draft", "Normal", "High"};
+                        pickOption("Print Quality", vals, val -> printQuality = val);
+                    } else {
+                        String[] vals = {"Color", "Black & White"};
+                        pickOption("Color Mode", vals, val -> colorMode = val);
+                    }
+                })
+                .setNegativeButton("Back", (d, w) -> showPrintSettingsDialog())
+                .show();
+    }
+
+    private interface OnPicked {
+        void onPick(String value);
+    }
+
+    private void pickOption(String title, String[] values, OnPicked callback) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(values, (d, which) -> {
+                    callback.onPick(values[which]);
+                    updateSettingsSummary();
+                })
+                .show();
     }
 
     private void openPdfPreview() {
