@@ -14,14 +14,23 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
 
+    private TextView tvPrinterStatus;
     private TextView tvSelectedFile;
+
+    private String selectedPrinterName;
+    private String selectedPrinterHost;
+    private int selectedPrinterPort;
+    private Uri selectedFileUri;
+
     private ActivityResultLauncher<Intent> filePickerLauncher;
+    private ActivityResultLauncher<Intent> printerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        tvPrinterStatus = findViewById(R.id.tvPrinterStatus);
         tvSelectedFile = findViewById(R.id.tvSelectedFile);
 
         filePickerLauncher = registerForActivityResult(
@@ -30,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Uri uri = result.getData().getData();
                         if (uri != null) {
+                            selectedFileUri = uri;
                             String name = getFileName(uri);
                             tvSelectedFile.setText("File: " + name);
                             Toast.makeText(this, "Selected: " + name, Toast.LENGTH_SHORT).show();
@@ -38,10 +48,23 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        printerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        selectedPrinterName = result.getData().getStringExtra(PrinterDiscoveryActivity.EXTRA_PRINTER_NAME);
+                        selectedPrinterHost = result.getData().getStringExtra(PrinterDiscoveryActivity.EXTRA_PRINTER_HOST);
+                        selectedPrinterPort = result.getData().getIntExtra(PrinterDiscoveryActivity.EXTRA_PRINTER_PORT, 631);
+                        tvPrinterStatus.setText(selectedPrinterName + " (" + selectedPrinterHost + ":" + selectedPrinterPort + ")");
+                        Toast.makeText(this, "Connected to " + selectedPrinterName, Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+
         findViewById(R.id.cardPhotos).setOnClickListener(v -> openFilePicker("image/*"));
         findViewById(R.id.cardDocuments).setOnClickListener(v -> openFilePicker("application/pdf"));
         findViewById(R.id.cardFindPrinter).setOnClickListener(v ->
-                Toast.makeText(this, "Wi-Fi Printer Scanner coming in Step 3!", Toast.LENGTH_SHORT).show()
+                printerLauncher.launch(new Intent(this, PrinterDiscoveryActivity.class))
         );
     }
 
