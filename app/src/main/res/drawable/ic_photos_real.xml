@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Frame -->
+    <path
+        android:fillColor="#E3F2FD"
+        android:pathData="M8,6h32c2.2,0 4,1.8 4,4v28c0,2.2 -1.8,4 -4,4H8c-2.2,0 -4,-1.8 -4,-4V10c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Sky -->
+    <path
+        android:fillColor="#42A5F5"
+        android:pathData="M8,10h32v20H8z" />
+    <!-- Sun -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M17,15a3.5,3.5 0,1 0,0.01 0z" />
+    <!-- Far Mountain -->
+    <path
+        android:fillColor="#66BB6A"
+        android:pathData="M8,32l11,-12l8,8l5,-5l8,9v6H8z" />
+    <!-- Front Hill -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M8,34l9,-7l9,7l7,-5l7,5v4H8z" />
+</vector>
