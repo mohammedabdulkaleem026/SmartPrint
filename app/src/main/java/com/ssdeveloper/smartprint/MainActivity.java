@@ -17,10 +17,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvPrinterStatus;
     private TextView tvSelectedFile;
 
-    private String selectedPrinterName;
-    private String selectedPrinterHost;
-    private int selectedPrinterPort;
-    private Uri selectedFileUri;
+    private String selectedPrinterName = "";
+    private String selectedPrinterHost = "";
+    private int selectedPrinterPort = 631;
 
     private ActivityResultLauncher<Intent> filePickerLauncher;
     private ActivityResultLauncher<Intent> printerLauncher;
@@ -39,10 +38,18 @@ public class MainActivity extends AppCompatActivity {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Uri uri = result.getData().getData();
                         if (uri != null) {
-                            selectedFileUri = uri;
                             String name = getFileName(uri);
+                            String mime = getContentResolver().getType(uri);
                             tvSelectedFile.setText("File: " + name);
-                            Toast.makeText(this, "Selected: " + name, Toast.LENGTH_SHORT).show();
+
+                            Intent preview = new Intent(this, PrintPreviewActivity.class);
+                            preview.putExtra(PrintPreviewActivity.EXTRA_FILE_URI, uri.toString());
+                            preview.putExtra(PrintPreviewActivity.EXTRA_FILE_NAME, name);
+                            preview.putExtra(PrintPreviewActivity.EXTRA_MIME_TYPE, mime);
+                            preview.putExtra(PrintPreviewActivity.EXTRA_PRINTER_NAME, selectedPrinterName);
+                            preview.putExtra(PrintPreviewActivity.EXTRA_PRINTER_HOST, selectedPrinterHost);
+                            preview.putExtra(PrintPreviewActivity.EXTRA_PRINTER_PORT, selectedPrinterPort);
+                            startActivity(preview);
                         }
                     }
                 }
