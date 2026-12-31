@@ -5,31 +5,91 @@
     android:background="@color/bg_light"
     android:orientation="vertical">
 
-    <!-- Header -->
+    <!-- Header with Settings Gear -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/primary"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:padding="16dp">
 
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPreviewTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Print Preview"
+                android:textColor="@android:color/white"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPreviewPrinter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="No printer selected"
+                android:textColor="#E3F2FD"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnPrintSettings"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Print Settings"
+            android:src="@android:drawable/ic_menu_manage"
+            android:tint="@android:color/white" />
+    </LinearLayout>
+
+    <!-- Live Settings Summary Bar -->
+    <LinearLayout
+        android:id="@+id/layoutSettingsSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@android:color/white"
+        android:clickable="true"
+        android:elevation="1dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
+
         <TextView
-            android:id="@+id/tvPreviewTitle"
+            android:id="@+id/tvSummaryLine1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Print Preview"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:text="A4 210x297mm | Normal | Color"
+            android:textColor="@color/text_dark"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvPreviewPrinter"
+            android:id="@+id/tvSummaryLine2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="No printer selected"
-            android:textColor="#E3F2FD"
-            android:textSize="13sp" />
+            android:text="Singly | Scale to fit | Top middle"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvSummaryLine3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Copies: 1 | Pages: All | One side only"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- Preview Area -->
