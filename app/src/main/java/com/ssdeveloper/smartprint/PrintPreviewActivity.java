@@ -352,6 +352,7 @@ public class PrintPreviewActivity extends AppCompatActivity {
                 String sendMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/pdf";
                 IppPrintClient.PrintResult result = IppPrintClient.sendPrintJob(
                         printerHost, printerPort, fileName, sendMime, fileBytes
+                        copies, doubleSided, paperSize, printQuality, colorMode
                 );
                 runOnUiThread(() -> {
                     btnPrintNow.setEnabled(true);
