@@ -1,6 +1,8 @@
 package com.ssdeveloper.smartprint;
 
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -68,11 +70,34 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        findViewById(R.id.btnInfo).setOnClickListener(v -> showInfoDialog());
         findViewById(R.id.cardPhotos).setOnClickListener(v -> openFilePicker("image/*"));
         findViewById(R.id.cardDocuments).setOnClickListener(v -> openFilePicker("application/pdf"));
         findViewById(R.id.cardFindPrinter).setOnClickListener(v ->
                 printerLauncher.launch(new Intent(this, PrinterDiscoveryActivity.class))
         );
+    }
+
+    private void showInfoDialog() {
+        String version = "1.0";
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pInfo.versionName != null) {
+                version = pInfo.versionName;
+            }
+        } catch (Exception ignored) {}
+
+        String message = "SmartPrint\n"
+                + "Version: " + version + "\n"
+                + "Developed by SS DEVELOPER\n\n"
+                + "Privacy Policy\n"
+                + "SmartPrint processes your selected photos and PDF files only on your device and sends them directly over your local Wi-Fi network to your chosen printer. We do not collect, upload, store, or share your files or personal data on any external server.";
+
+        new AlertDialog.Builder(this)
+                .setTitle("About & Privacy Policy")
+                .setMessage(message)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private void openFilePicker(String mimeType) {
