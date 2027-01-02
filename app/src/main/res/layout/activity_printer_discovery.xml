@@ -5,17 +5,18 @@
     android:background="@color/bg_light"
     android:orientation="vertical">
 
+    <!-- Rounded Clean Teal Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/primary"
+        android:background="@drawable/bg_teal_header"
         android:orientation="vertical"
         android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Find Wi-Fi Printers"
+            android:text="Find Printers"
             android:textColor="@android:color/white"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -26,8 +27,49 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Scanning Wi-Fi network..."
-            android:textColor="#E3F2FD"
+            android:textColor="#D9F2EE"
             android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Mode Buttons: Manual IP | Bluetooth | USB OTG -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp">
+
+        <Button
+            android:id="@+id/btnManualIp"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/primary"
+            android:text="Manual IP"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnBluetooth"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/accent"
+            android:text="Bluetooth"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnUsb"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:backgroundTint="@color/primary_dark"
+            android:text="USB OTG"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -50,7 +92,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:layout_weight="1"
-            android:text="Keep phone and printer on the same Wi-Fi"
+            android:text="Wi-Fi, Bluetooth, USB or Manual IP"
             android:textColor="@color/text_muted"
             android:textSize="13sp" />
 
@@ -66,7 +108,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="#E0E0E0"
+        android:divider="@color/border_soft"
         android:dividerHeight="1dp"
         android:padding="8dp" />
 
