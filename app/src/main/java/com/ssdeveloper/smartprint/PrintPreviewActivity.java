@@ -85,7 +85,7 @@ public class PrintPreviewActivity extends AppCompatActivity {
         printerHost = getIntent().getStringExtra(EXTRA_PRINTER_HOST);
         printerPort = getIntent().getIntExtra(EXTRA_PRINTER_PORT, 631);
 
-        if (fileName != null) tvTitle.setText(fileName);
+        tvTitle.setText("Preview");
         if (printerHost != null && !printerHost.isEmpty()) {
             tvPrinter.setText("Printer: " + printerName + " (" + printerHost + ":" + printerPort + ")");
         } else {
