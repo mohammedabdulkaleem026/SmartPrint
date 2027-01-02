@@ -350,10 +350,17 @@ public class PrintPreviewActivity extends AppCompatActivity {
             try {
                 byte[] fileBytes = readBytesFromUri(fileUri);
                 String sendMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/pdf";
-                IppPrintClient.PrintResult result = IppPrintClient.sendPrintJob(
-                        printerHost, printerPort, fileName, sendMime, fileBytes,
-                        copies, doubleSided, paperSize, printQuality, colorMode
-                );
+                IppPrintClient.PrintResult result;
+                if (printerHost.startsWith("bt://")) {
+                    result = DirectPrintClient.sendViaBluetooth(this, printerHost, fileBytes);
+                } else if (printerHost.startsWith("usb://")) {
+                    result = DirectPrintClient.sendViaUsb(this, printerHost, fileBytes);
+                } else {
+                    result = IppPrintClient.sendPrintJob(
+                            printerHost, printerPort, fileName, sendMime, fileBytes,
+                            copies, doubleSided, paperSize, printQuality, colorMode
+                    );
+                }
                 runOnUiThread(() -> {
                     btnPrintNow.setEnabled(true);
                     btnPrintNow.setText("Print Now");
