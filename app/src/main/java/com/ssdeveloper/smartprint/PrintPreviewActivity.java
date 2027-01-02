@@ -351,7 +351,7 @@ public class PrintPreviewActivity extends AppCompatActivity {
                 byte[] fileBytes = readBytesFromUri(fileUri);
                 String sendMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/pdf";
                 IppPrintClient.PrintResult result = IppPrintClient.sendPrintJob(
-                        printerHost, printerPort, fileName, sendMime, fileBytes
+                        printerHost, printerPort, fileName, sendMime, fileBytes,
                         copies, doubleSided, paperSize, printQuality, colorMode
                 );
                 runOnUiThread(() -> {
