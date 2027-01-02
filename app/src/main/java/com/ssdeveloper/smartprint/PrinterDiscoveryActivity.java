@@ -1,22 +1,36 @@
 package com.ssdeveloper.smartprint;
 
+import android.Manifest;
+import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbManager;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import java.net.InetAddress;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -26,6 +40,7 @@ import java.util.Set;
 public class PrinterDiscoveryActivity extends AppCompatActivity {
 
     private static final String SERVICE_TYPE_IPP = "_ipp._tcp.";
+    private static final int REQ_BT_CONNECT = 2001;
 
     public static final String EXTRA_PRINTER_NAME = "printer_name";
     public static final String EXTRA_PRINTER_HOST = "printer_host";
@@ -72,15 +87,13 @@ public class PrinterDiscoveryActivity extends AppCompatActivity {
 
         lvPrinters.setOnItemClickListener((parent, view, position, id) -> {
             PrinterInfo selected = printerList.get(position);
-            Intent result = new Intent();
-            result.putExtra(EXTRA_PRINTER_NAME, selected.name);
-            result.putExtra(EXTRA_PRINTER_HOST, selected.host);
-            result.putExtra(EXTRA_PRINTER_PORT, selected.port);
-            setResult(RESULT_OK, result);
-            finish();
+            returnPrinter(selected.name, selected.host, selected.port);
         });
 
         findViewById(R.id.btnRescan).setOnClickListener(v -> restartDiscovery());
+        findViewById(R.id.btnManualIp).setOnClickListener(v -> showManualIpDialog());
+        findViewById(R.id.btnBluetooth).setOnClickListener(v -> scanBluetoothPrinters());
+        findViewById(R.id.btnUsb).setOnClickListener(v -> scanUsbPrinters());
 
         nsdManager = (NsdManager) getSystemService(Context.NSD_SERVICE);
         WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -90,6 +103,136 @@ public class PrinterDiscoveryActivity extends AppCompatActivity {
         }
 
         startDiscovery();
+    }
+
+    private void returnPrinter(String name, String host, int port) {
+        Intent result = new Intent();
+        result.putExtra(EXTRA_PRINTER_NAME, name);
+        result.putExtra(EXTRA_PRINTER_HOST, host);
+        result.putExtra(EXTRA_PRINTER_PORT, port);
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
+    private void addPrinterItem(String name, String host, int port, String label) {
+        String key = host + ":" + port;
+        if (!host.isEmpty() && seenKeys.add(key)) {
+            printerList.add(new PrinterInfo(name, host, port));
+            displayList.add(label);
+            adapter.notifyDataSetChanged();
+            tvScanStatus.setText("Found " + printerList.size() + " printer(s)");
+        }
+    }
+
+    private void showManualIpDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 24, 48, 8);
+
+        EditText etName = new EditText(this);
+        etName.setHint("Printer name (optional, e.g. Office HP)");
+        layout.addView(etName);
+
+        EditText etIp = new EditText(this);
+        etIp.setHint("IP Address (e.g. 192.168.1.25)");
+        etIp.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        layout.addView(etIp);
+
+        EditText etPort = new EditText(this);
+        etPort.setHint("Port (default 631)");
+        etPort.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etPort.setText("631");
+        layout.addView(etPort);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Add Printer by IP")
+                .setView(layout)
+                .setPositiveButton("Connect", (d, w) -> {
+                    String ip = etIp.getText().toString().trim();
+                    if (ip.isEmpty()) {
+                        Toast.makeText(this, "Please enter an IP address", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    int port = 631;
+                    try {
+                        port = Integer.parseInt(etPort.getText().toString().trim());
+                    } catch (Exception ignored) {}
+                    String name = etName.getText().toString().trim();
+                    if (name.isEmpty()) name = "IP Printer (" + ip + ")";
+                    returnPrinter(name, ip, port);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void scanBluetoothPrinters() {
+        BluetoothAdapter btAdapter = BluetoothAdapter.getDefaultAdapter();
+        if (btAdapter == null) {
+            Toast.makeText(this, "Bluetooth not supported on this device", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!btAdapter.isEnabled()) {
+            Toast.makeText(this, "Please turn ON Bluetooth first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                        != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.BLUETOOTH_CONNECT}, REQ_BT_CONNECT);
+            return;
+        }
+
+        Set<BluetoothDevice> bonded = btAdapter.getBondedDevices();
+        if (bonded == null || bonded.isEmpty()) {
+            Toast.makeText(this, "No paired Bluetooth devices found", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        int added = 0;
+        for (BluetoothDevice device : bonded) {
+            String name = device.getName() != null ? device.getName() : "Bluetooth Device";
+            String addr = device.getAddress() != null ? device.getAddress() : "";
+            if (!addr.isEmpty()) {
+                addPrinterItem("[BT] " + name, "bt://" + addr, 0, "[Bluetooth] " + name + "\n" + addr);
+                added++;
+            }
+        }
+        progressScan.setVisibility(View.GONE);
+        tvScanStatus.setText("Showing " + added + " paired Bluetooth device(s)");
+    }
+
+    private void scanUsbPrinters() {
+        UsbManager usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
+        if (usbManager == null) {
+            Toast.makeText(this, "USB OTG not available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        HashMap<String, UsbDevice> devices = usbManager.getDeviceList();
+        if (devices == null || devices.isEmpty()) {
+            Toast.makeText(this, "No USB OTG printer connected", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        int added = 0;
+        for (UsbDevice device : devices.values()) {
+            String name = device.getProductName() != null ? device.getProductName() : device.getDeviceName();
+            String id = "usb://" + device.getVendorId() + ":" + device.getProductId();
+            addPrinterItem("[USB] " + name, id, 0, "[USB OTG] " + name + "\nVID:" + device.getVendorId() + " PID:" + device.getProductId());
+            added++;
+        }
+        progressScan.setVisibility(View.GONE);
+        tvScanStatus.setText("Found " + added + " USB device(s)");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_BT_CONNECT && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            scanBluetoothPrinters();
+        } else if (requestCode == REQ_BT_CONNECT) {
+            Toast.makeText(this, "Bluetooth permission denied", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void restartDiscovery() {
@@ -142,7 +285,7 @@ public class PrinterDiscoveryActivity extends AppCompatActivity {
                 isDiscovering = false;
                 runOnUiThread(() -> {
                     progressScan.setVisibility(View.GONE);
-                    tvScanStatus.setText("Scan failed (error " + errorCode + ")");
+                    tvScanStatus.setText("Wi-Fi scan failed (error " + errorCode + ")");
                 });
             }
 
@@ -182,16 +325,10 @@ public class PrinterDiscoveryActivity extends AppCompatActivity {
                 String hostIp = host != null ? host.getHostAddress() : "";
                 int port = serviceInfo.getPort();
                 String name = serviceInfo.getServiceName();
-                String key = hostIp + ":" + port;
 
-                runOnUiThread(() -> {
-                    if (!hostIp.isEmpty() && seenKeys.add(key)) {
-                        printerList.add(new PrinterInfo(name, hostIp, port));
-                        displayList.add(name + "\n" + hostIp + ":" + port);
-                        adapter.notifyDataSetChanged();
-                        tvScanStatus.setText("Found " + printerList.size() + " printer(s)");
-                    }
-                });
+                runOnUiThread(() ->
+                        addPrinterItem(name, hostIp, port, "[Wi-Fi] " + name + "\n" + hostIp + ":" + port)
+                );
 
                 isResolving = false;
                 processNextResolve();
